@@ -371,9 +371,7 @@ class TemporalStore:
         results = [self._row_to_record(row) for row in rows]
         for rec in results:
             if rec.available_at > as_of_dt:
-                raise TemporalIntegrityError(
-                    "Anti-lookahead invariant violated on query result."
-                )
+                raise TemporalIntegrityError("Anti-lookahead invariant violated on query result.")
         return results
 
     def latest_as_of(
@@ -417,15 +415,9 @@ class TemporalStore:
         norm_symbol = _validate_label(symbol, field_name="symbol")
         _validate_interval(expected_interval)
         start_us = (
-            _dt_to_us(parse_utc_timestamp(start, field_name="start"))
-            if start is not None
-            else None
+            _dt_to_us(parse_utc_timestamp(start, field_name="start")) if start is not None else None
         )
-        end_us = (
-            _dt_to_us(parse_utc_timestamp(end, field_name="end"))
-            if end is not None
-            else None
-        )
+        end_us = _dt_to_us(parse_utc_timestamp(end, field_name="end")) if end is not None else None
         if start_us is not None and end_us is not None and start_us > end_us:
             raise ValueError("start must be less than or equal to end.")
 
