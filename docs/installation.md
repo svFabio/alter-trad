@@ -2,6 +2,29 @@
 
 This page explains how to prepare your environment for running the bot.
 
+## alter-trad Verified Environment
+
+The `svFabio/alter-trad` workspace runs directly on official `freqtrade/freqtrade` (`stable`) with the following verified baseline:
+
+- **Python**: `3.12.15` (`pyproject.toml` requires `>=3.12`)
+- **Freqtrade**: `freqtrade 2026.10`
+- **TA-Lib**: `0.8.2` (pinned as `ta-lib==0.8.2` in `requirements.txt`)
+- **CCXT**: `4.5.90` (pinned as `ccxt==4.5.90` in `requirements.txt`)
+
+Reproducible local setup with `uv`:
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -e . -r requirements.txt
+.venv/bin/freqtrade --version
+```
+
+Optional test and lint tooling:
+
+```bash
+uv pip install --python .venv/bin/python pytest==9.1.1 pytest-asyncio==1.4.0 pytest-mock==3.17.0 pytest-xdist==3.8.0 ruff==0.17.1 mypy==2.4.0
+```
+
 The freqtrade documentation describes various ways to install freqtrade
 
 * [Docker images](docker_quickstart.md) (separate page)
