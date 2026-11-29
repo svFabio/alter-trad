@@ -8,6 +8,17 @@
 
 Freqtrade is a free and open source crypto trading bot written in Python. It is designed to support all major exchanges and be controlled via Telegram or webUI. It contains backtesting, plotting and money management tools as well as strategy optimization by machine learning.
 
+## alter-trad Verified Runtime (`A-01`)
+
+This fork (`svFabio/alter-trad`) is based directly on official `freqtrade/freqtrade` (`stable`, version `2026.10`).
+
+- **Verified Python**: `3.12.15` (requires `>=3.12`)
+- **Verified Freqtrade**: `freqtrade 2026.10` (`freqtrade --version`)
+- **Verified TA-Lib**: `0.8.2` (`ta-lib==0.8.2` in `requirements.txt`)
+- **Verified CCXT**: `4.5.90` (`ccxt==4.5.90` in `requirements.txt`)
+
+See [docs/installation.md](docs/installation.md#alter-trad-verified-environment) for the reproducible `uv` setup steps.
+
 ![freqtrade](https://raw.githubusercontent.com/freqtrade/freqtrade/develop/docs/assets/freqtrade-screenshot.png)
 
 ## Disclaimer
