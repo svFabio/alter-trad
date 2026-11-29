@@ -42,6 +42,10 @@ _CCXT_SECRET_KEYS = (
     "token",
 )
 
+# Freqtrade CONF_SCHEMA enforces minLength >= 32 on api_server.jwt_secret_key when api_server
+# is present, so a documented non-secret placeholder is permitted in versioned dry-run configs.
+_SAFE_JWT_PLACEHOLDER = "dryrun-placeholder-jwt-key-override-via-env-00"
+
 
 class DryRunViolationError(ValueError):
     """Raised when a configuration violates dry-run or non-leveraged safety rules."""
@@ -51,7 +55,7 @@ def _validate_dry_run_flag(config_data: dict[str, Any]) -> None:
     if "dry_run" not in config_data:
         raise DryRunViolationError("Configuration must explicitly set 'dry_run': true.")
     dry_run = config_data["dry_run"]
-    if type(dry_run) is not bool or dry_run is not True:
+    if not isinstance(dry_run, bool) or dry_run is not True:
         raise DryRunViolationError(
             f"Safety violation: 'dry_run' must be boolean true, got {dry_run!r}."
         )
@@ -86,6 +90,7 @@ def _validate_spot_1x(config_data: dict[str, Any]) -> None:
         return
 
     _validate_leverage_value(exchange.get("leverage"), "exchange.leverage")
+    _validate_spot_pairs(exchange.get("pair_whitelist"))
     for section in _CCXT_SECTIONS:
         ccxt_cfg = exchange.get(section)
         if not isinstance(ccxt_cfg, dict):
@@ -100,6 +105,18 @@ def _validate_spot_1x(config_data: dict[str, Any]) -> None:
                 )
 
 
+def _validate_spot_pairs(pair_whitelist: Any) -> None:
+    if pair_whitelist is None:
+        return
+    if not isinstance(pair_whitelist, list):
+        raise DryRunViolationError("Safety violation: 'exchange.pair_whitelist' must be a list.")
+    for pair in pair_whitelist:
+        if not isinstance(pair, str) or ":" in pair:
+            raise DryRunViolationError(
+                f"Safety violation: non-spot/futures pair {pair!r} is forbidden in spot dry-run."
+            )
+
+
 def _assert_empty_credential(value: Any, dotted_key: str) -> None:
     if value is not None and value != "":
         raise DryRunViolationError(
@@ -108,39 +125,43 @@ def _assert_empty_credential(value: Any, dotted_key: str) -> None:
         )
 
 
-def _validate_no_secrets(config_data: dict[str, Any]) -> None:
-    exchange = config_data.get("exchange")
-    if isinstance(exchange, dict):
-        for key in _EXCHANGE_SECRET_KEYS:
-            _assert_empty_credential(exchange.get(key), f"exchange.{key}")
+def _validate_exchange_secrets(exchange: Any) -> None:
+    if not isinstance(exchange, dict):
+        return
+    for key in _EXCHANGE_SECRET_KEYS:
+        _assert_empty_credential(exchange.get(key), f"exchange.{key}")
 
-        for section in _CCXT_SECTIONS:
-            ccxt_cfg = exchange.get(section)
-            if isinstance(ccxt_cfg, dict):
-                for key in _CCXT_SECRET_KEYS:
-                    _assert_empty_credential(ccxt_cfg.get(key), f"exchange.{section}.{key}")
+    for section in _CCXT_SECTIONS:
+        ccxt_cfg = exchange.get(section)
+        if isinstance(ccxt_cfg, dict):
+            for key in _CCXT_SECRET_KEYS:
+                _assert_empty_credential(ccxt_cfg.get(key), f"exchange.{section}.{key}")
+
+
+def _validate_no_secrets(config_data: dict[str, Any]) -> None:
+    _validate_exchange_secrets(config_data.get("exchange"))
 
     telegram = config_data.get("telegram")
     if isinstance(telegram, dict):
         for key in ("token", "chat_id"):
             _assert_empty_credential(telegram.get(key), f"telegram.{key}")
 
-
-def _validate_api_server(config_data: dict[str, Any]) -> None:
     api_server = config_data.get("api_server")
-    if api_server is None:
-        return
-    if not isinstance(api_server, dict):
-        raise DryRunViolationError("Safety violation: 'api_server' must be a JSON object.")
+    if isinstance(api_server, dict):
+        for key in ("username", "password", "ws_token"):
+            _assert_empty_credential(api_server.get(key), f"api_server.{key}")
+        jwt_key = api_server.get("jwt_secret_key")
+        if jwt_key not in (None, "", _SAFE_JWT_PLACEHOLDER):
+            raise DryRunViolationError(
+                "Safety violation: 'api_server.jwt_secret_key' must be empty or the safe "
+                "dry-run placeholder; inject real JWT keys via environment variables."
+            )
 
-    if not api_server.get("enabled", False):
-        return
 
-    host = api_server.get("listen_ip_address")
+def _validate_loopback_host(host: Any) -> None:
     if not isinstance(host, str) or not host.strip():
         raise DryRunViolationError(
-            "Safety violation: 'api_server.listen_ip_address' must be a loopback address "
-            "when api_server is enabled."
+            "Safety violation: 'api_server.listen_ip_address' must be a loopback address."
         )
 
     normalized = host.strip().lower()
@@ -156,8 +177,24 @@ def _validate_api_server(config_data: dict[str, Any]) -> None:
 
     if not ip.is_loopback:
         raise DryRunViolationError(
-            f"Safety violation: 'api_server.listen_ip_address' ({host!r}) "
-            "must be loopback-only when api_server is enabled."
+            f"Safety violation: 'api_server.listen_ip_address' ({host!r}) must be loopback-only."
+        )
+
+
+def _validate_api_server(config_data: dict[str, Any]) -> None:
+    api_server = config_data.get("api_server")
+    if api_server is None:
+        return
+    if not isinstance(api_server, dict):
+        raise DryRunViolationError("Safety violation: 'api_server' must be a JSON object.")
+
+    enabled = bool(api_server.get("enabled", False))
+    if "listen_ip_address" in api_server:
+        _validate_loopback_host(api_server["listen_ip_address"])
+    elif enabled:
+        raise DryRunViolationError(
+            "Safety violation: 'api_server.listen_ip_address' must be set to a loopback "
+            "address when api_server is enabled."
         )
 
 

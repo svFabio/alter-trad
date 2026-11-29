@@ -178,6 +178,42 @@ class TestDryRunGuard:
             validate_dryrun_config(cfg)
 
     @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("token", "123456:telegram-bot-token"),
+            ("chat_id", "987654321"),
+        ],
+    )
+    def test_rejects_populated_telegram_credentials(self, field: str, value: str) -> None:
+        cfg = _make_valid_config()
+        cfg["telegram"] = {"enabled": False, "token": "", "chat_id": ""}
+        cfg["telegram"][field] = value
+        with pytest.raises(DryRunViolationError):
+            validate_dryrun_config(cfg)
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("username", "admin"),
+            ("password", "SuperSecretPassword"),
+            ("ws_token", "ws-secret-token"),
+            ("jwt_secret_key", "real-production-jwt-secret-key-not-placeholder"),
+        ],
+    )
+    def test_rejects_populated_api_server_credentials(self, field: str, value: str) -> None:
+        cfg = _make_valid_config()
+        cfg["api_server"][field] = value
+        with pytest.raises(DryRunViolationError):
+            validate_dryrun_config(cfg)
+
+    @pytest.mark.parametrize("pair", ["BTC/USDT:USDT", "ETH/USDT:USDT"])
+    def test_rejects_futures_pair_notation_in_whitelist(self, pair: str) -> None:
+        cfg = _make_valid_config()
+        cfg["exchange"]["pair_whitelist"] = [pair]
+        with pytest.raises(DryRunViolationError):
+            validate_dryrun_config(cfg)
+
+    @pytest.mark.parametrize(
         "bad_ip",
         ["0.0.0.0", "::", "192.168.1.10", "10.0.0.5", "8.8.8.8", "", "not-an-ip", None],
     )
@@ -185,6 +221,20 @@ class TestDryRunGuard:
         cfg = _make_valid_config()
         cfg["api_server"] = {
             "enabled": True,
+            "listen_ip_address": bad_ip,
+            "listen_port": 8080,
+        }
+        with pytest.raises(DryRunViolationError):
+            validate_dryrun_config(cfg)
+
+    @pytest.mark.parametrize(
+        "bad_ip",
+        ["0.0.0.0", "::", "192.168.1.10", "8.8.8.8", "", None],
+    )
+    def test_rejects_non_loopback_api_server_even_when_disabled(self, bad_ip: Any) -> None:
+        cfg = _make_valid_config()
+        cfg["api_server"] = {
+            "enabled": False,
             "listen_ip_address": bad_ip,
             "listen_port": 8080,
         }
