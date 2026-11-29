@@ -58,7 +58,7 @@ def _parse_single_quoted(raw: str) -> str:
 def _parse_value(raw_value: str) -> str:
     """Parse quoted or unquoted `.env` value text."""
     stripped = raw_value.strip()
-    if not stripped:
+    if not stripped or stripped.startswith("#"):
         return ""
     if stripped.startswith('"'):
         return _parse_double_quoted(stripped)

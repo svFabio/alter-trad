@@ -55,11 +55,11 @@ _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 _ASSIGNMENT_RE = re.compile(
-    r"""(?:^|[\s,{])(?:export\s+)?["']?"""
+    r"""(?<![A-Za-z0-9_])(?:export\s+)?["']?"""
     r"""(?P<key>(?:[A-Z][A-Z0-9_]*(?:API_KEY|API_SECRET|JWT_SECRET|CLIENT_SECRET|PRIVATE_KEY)"""
     r"""|BYBIT_API_KEY|BYBIT_API_SECRET|TELEGRAM_TOKEN|FREQTRADE_API_PASSWORD"""
     r"""|FREQTRADE_API_JWT_SECRET|REDDIT_CLIENT_SECRET|LLM_API_KEY|SECRET|API_KEY))"""
-    r"""["']?\s*(?:=|:)\s*(?P<val>"[^"\n]*"|'[^'\n]*'|[^\s#;,}"']+)"""
+    r"""["']?\s*(?:=|:)\s*(?P<val>"[^"\n]*"|'[^'\n]*'|(?!#)[^\s;,}"']+)"""
 )
 
 _PLACEHOLDER_EXACT = frozenset(
@@ -203,7 +203,10 @@ def scan_diff(diff_text: str) -> list[Finding]:
             current_line = int(hunk_match.group(1))
             continue
 
-        if raw_line.startswith("+") and not raw_line.startswith("+++"):
+        if raw_line.startswith("\\"):
+            continue
+
+        if raw_line.startswith("+"):
             findings.extend(_scan_line(raw_line[1:], current_file, current_line))
             current_line += 1
         elif not raw_line.startswith("-"):
@@ -228,20 +231,9 @@ def _git_tracked_files(repo_root: Path) -> list[Path]:
 
 def _git_diff_text(repo_root: Path, *, staged_only: bool) -> str:
     """Return unified diff text for staged changes or all working-tree changes."""
-    if staged_only:
-        proc = subprocess.run(
-            ["git", "diff", "--cached", "--unified=0", "--no-color"],
-            cwd=repo_root,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=True,
-        )
-        return proc.stdout
-
+    arg_sets: tuple[list[str], ...] = (["--cached"],) if staged_only else ([], ["--cached"])
     parts: list[str] = []
-    for extra_args in ([], ["--cached"]):
+    for extra_args in arg_sets:
         proc = subprocess.run(
             ["git", "diff", *extra_args, "--unified=0", "--no-color"],
             cwd=repo_root,

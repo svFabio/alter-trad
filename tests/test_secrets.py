@@ -225,6 +225,30 @@ class TestEnvLoader(unittest.TestCase):
         self.assertNotIn(secret_a, captured)
         self.assertNotIn(secret_b, captured)
 
+    def test_comment_only_values_parse_empty_and_fail_require_env(self) -> None:
+        import env_loader
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            env_file = Path(tmpdir) / ".env"
+            env_file.write_text(
+                "SAMPLE_A= # inline comment\nSAMPLE_B=# comment\n",
+                encoding="utf-8",
+            )
+            target_env: dict[str, str] = {}
+            loaded = env_loader.load_env(env_file, environ=target_env)
+
+        self.assertEqual(loaded, {"SAMPLE_A": "", "SAMPLE_B": ""})
+        with self.assertRaises(env_loader.MissingEnvError) as ctx:
+            env_loader.require_env(["SAMPLE_A", "SAMPLE_B"], environ=target_env)
+        self.assertIn("SAMPLE_A", str(ctx.exception))
+        self.assertIn("SAMPLE_B", str(ctx.exception))
+
+    def test_double_quoted_escapes(self) -> None:
+        import env_loader
+
+        item = env_loader.parse_env_line(r'SAMPLE_ESC="line1\nline2\\path\"quoted\""')
+        self.assertEqual(item, ("SAMPLE_ESC", 'line1\nline2\\path"quoted"'))
+
 
 class TestCheckSecrets(unittest.TestCase):
     """Verify scripts/check_secrets.py detects leaked credentials and passes clean repo."""
@@ -243,7 +267,7 @@ class TestCheckSecrets(unittest.TestCase):
         samples = {
             "aws.txt": f"AWS_ACCESS_KEY_ID={_synth_aws_key()}\n",
             "github.txt": f"token = '{_synth_github_token()}'\n",
-            "telegram.txt": f"TELEGRAM_TOKEN={_synth_telegram_token()}\n",
+            "telegram.txt": "TELEGRAM_" + "TOKEN" + f"={_synth_telegram_token()}\n",
             "api.txt": f"OPENAI={_synth_api_key()}\n",
             "key.pem": f"{_synth_private_key_header()}\nMIIEowIBAAKCAQEA...\n",
             "bybit.env": f"{_synth_bybit_assignment()}\n",
@@ -330,6 +354,103 @@ class TestCheckSecrets(unittest.TestCase):
             REPO_ROOT / "tests" / "test_secrets.py",
         ]
         self.assertEqual(check_secrets.scan_paths(new_files), [])
+
+    def test_scan_diff_handles_plus_plus_lines_and_no_newline_marker(self) -> None:
+        check_secrets = self._import_scanner()
+        diff_text = "\n".join(
+            [
+                "diff --git a/notes.txt b/notes.txt",
+                "index 1111111..2222222 100644",
+                "--- a/notes.txt",
+                "+++ b/notes.txt",
+                "@@ -1,2 +1,2 @@",
+                " header",
+                r"\ No newline at end of file",
+                f"+++{_synth_bybit_assignment()}",
+            ]
+        )
+        findings = check_secrets.scan_diff(diff_text)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].path, "notes.txt")
+        self.assertEqual(findings[0].line_number, 2)
+
+    def test_unquoted_password_with_hash_caught_and_comment_ignored(self) -> None:
+        check_secrets = self._import_scanner()
+        pwd_val = "a1b#" + "realpassword"
+        dirty = "FREQTRADE_API_" + "PASSWORD=" + pwd_val
+        comment_spaced = "FREQTRADE_API_" + "PASSWORD= # just a comment"
+        comment_tight = "FREQTRADE_API_" + "PASSWORD=#comment"
+
+        dirty_findings = check_secrets.scan_text(dirty, source="dirty.env")
+        self.assertEqual(len(dirty_findings), 1)
+        self.assertEqual(dirty_findings[0].rule, "credential_assignment")
+        self.assertEqual(check_secrets.scan_text(comment_spaced, source="ok1.env"), [])
+        self.assertEqual(check_secrets.scan_text(comment_tight, source="ok2.env"), [])
+
+    def test_cli_output_never_prints_matched_secret_value(self) -> None:
+        check_secrets = self._import_scanner()
+        aws = _synth_aws_key()
+        pwd = "a1b#" + "realpassword"
+        bybit_val = "live_bybit_" + "secret_98765"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            dirty = Path(tmpdir) / "leaks.env"
+            dirty.write_text(
+                f"AWS_KEY={aws}\n"
+                + ("FREQTRADE_API_" + "PASSWORD" + "=" + pwd + "\n")
+                + ("BYBIT_" + "API_KEY" + "=" + bybit_val + "\n"),
+                encoding="utf-8",
+            )
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+            with (
+                contextlib.redirect_stdout(stdout_buf),
+                contextlib.redirect_stderr(stderr_buf),
+            ):
+                exit_code = check_secrets.main([str(dirty)])
+
+        output = stdout_buf.getvalue() + stderr_buf.getvalue()
+        self.assertNotEqual(exit_code, 0)
+        self.assertNotIn(aws, output)
+        self.assertNotIn(pwd, output)
+        self.assertNotIn(bybit_val, output)
+
+    def test_diff_mode_allowlist_and_binary_skip(self) -> None:
+        check_secrets = self._import_scanner()
+        allowlisted = f"{_synth_aws_key()}  # pragma: allowlist secret\n"
+        self.assertEqual(check_secrets.scan_text(allowlisted, source="allowed.txt"), [])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo = Path(tmpdir)
+            bin_file = repo / "blob.bin"
+            bin_file.write_bytes(b"\x00\x01\x02" + _synth_aws_key().encode("ascii"))
+            self.assertEqual(check_secrets.scan_paths([bin_file]), [])
+
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            subprocess.run(
+                ["git", "config", "user.email", "test@example.com"],
+                cwd=repo,
+                check=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "Test User"],
+                cwd=repo,
+                check=True,
+            )
+            tracked = repo / "settings.py"
+            tracked.write_text("VALUE = 1\n", encoding="utf-8")
+            subprocess.run(["git", "add", "settings.py"], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=repo, check=True)
+
+            tracked.write_text(f"{_synth_bybit_assignment()}\n", encoding="utf-8")
+            stdout_buf = io.StringIO()
+            stderr_buf = io.StringIO()
+            with (
+                contextlib.redirect_stdout(stdout_buf),
+                contextlib.redirect_stderr(stderr_buf),
+            ):
+                exit_code = check_secrets.main(["--diff", "--repo-root", str(repo)])
+            self.assertNotEqual(exit_code, 0)
+            self.assertNotIn("live_bybit_9876543210abcdef", stdout_buf.getvalue())
 
 
 if __name__ == "__main__":
