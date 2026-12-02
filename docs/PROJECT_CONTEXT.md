@@ -31,7 +31,7 @@ Fuentes (mercado, atención, tiempo, sociales)
 
 | Área | Decisión | Motivo y contexto |
 |---|---|---|
-| Base de código | Importar `freqtrade/freqtrade` (`stable`, release `2026.10`) directamente en `svFabio/alter-trad` | El objetivo es partir de un repositorio existente para extenderlo/mejorarlo. Se aceptó el costo futuro de sincronización upstream. |
+| Base de código | Importar `freqtrade/freqtrade` (`stable`, actualizado a `2026.11` / `5defb92`) directamente en `svFabio/alter-trad` | El objetivo es partir de un repositorio existente para extenderlo/mejorarlo. Se aceptó el costo futuro de sincronización upstream. |
 | Historial Git inicial | Commit raíz huérfano (`5cfc906`) en `main` en lugar de push shallow | GitHub rechazó el push con `--depth 1` (`did not receive expected object`). El commit huérfano conserva el 100% de los archivos con historial limpio y `upstream` configurado a Freqtrade oficial. |
 | Separación modular | Capas propias en `store.py`, `collectors/`, `features/`, `research/` y estrategias en `user_data/strategies/` | Aísla la lógica de datos alternativos y la validación estadística respecto al núcleo de Freqtrade, permitiendo `mypy` y `pytest` focalizados. |
 | Gestión Scrum y GitHub | Tablero en GitHub Project `#13` (`alter-trad-kanb`, ID `PVT_kwHOCk-mm84Bq3gL`) | 4 Épicos y 28 tareas creadas como sub-issues nativos en `svFabio/alter-trad`, con especificaciones en `.scrum/tasks/<ID>.md` e IDs en `.scrum/gh-ids.json`. |

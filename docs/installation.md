@@ -6,10 +6,10 @@ This page explains how to prepare your environment for running the bot.
 
 The `svFabio/alter-trad` workspace runs directly on official `freqtrade/freqtrade` (`stable`) with the following verified baseline:
 
-- **Python**: `3.12.15` (`pyproject.toml` requires `>=3.12`)
-- **Freqtrade**: `freqtrade 2026.10`
-- **TA-Lib**: `0.8.2` (pinned as `ta-lib==0.8.2` in `requirements.txt`)
-- **CCXT**: `4.5.90` (pinned as `ccxt==4.5.90` in `requirements.txt`)
+- **Python**: `3.12.16` (`pyproject.toml` requires `>=3.12`)
+- **Freqtrade**: `freqtrade 2026.11`
+- **TA-Lib**: `0.8.3` (pinned as `ta-lib==0.8.3` in `requirements.txt`)
+- **CCXT**: `4.5.94` (pinned as `ccxt==4.5.94` in `requirements.txt`)
 
 Reproducible local setup with `uv`:
 
@@ -22,7 +22,7 @@ uv pip install --python .venv/bin/python -e . -r requirements.txt
 Optional test and lint tooling:
 
 ```bash
-uv pip install --python .venv/bin/python pytest==9.1.1 pytest-asyncio==1.4.0 pytest-mock==3.17.0 pytest-xdist==3.8.0 ruff==0.17.1 mypy==2.4.0
+uv pip install --python .venv/bin/python pytest==9.2.0 pytest-asyncio==1.5.0 pytest-mock==3.17.0 pytest-xdist==3.9.0 ruff==0.17.8 mypy==2.5.0
 ```
 
 The freqtrade documentation describes various ways to install freqtrade
@@ -134,7 +134,8 @@ OS Specific steps are listed first, the common section below is necessary for al
 
     !!! Note "Installation duration"
         Depending on your internet speed and the Raspberry Pi version, installation can take multiple hours to complete.
-        Due to this, we recommend to use the pre-build docker-image for Raspberry, by following the [Docker quickstart documentation](docker_quickstart.md)
+        Due to this, we recommend to use the pre-build docker-image for Raspberry, by following the [Docker quickstart documentation](docker_quickstart.md).
+        Pre-built docker images are only available for 64bit (arm64) operating systems - 32bit (armhf) images are no longer provided.
 
     !!! Note
         The above does not install hyperopt dependencies. To install these, please use `python3 -m pip install -e .[hyperopt]`.
