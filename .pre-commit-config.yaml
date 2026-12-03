@@ -66,6 +66,14 @@ repos:
     rev: v2.4.3
     hooks:
     - id: codespell
+      exclude: |
+        (?x)^(
+            \.scrum/.*|
+            docs/PROJECT_CONTEXT\.md|
+            docs/decisions/.*|
+            research/experiments/.*|
+            transcripcion-reunion\.md
+        )$
       additional_dependencies:
         - tomli
 
