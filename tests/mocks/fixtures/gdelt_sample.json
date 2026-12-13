@@ -1,0 +1,12 @@
+{
+  "query_details": {"title": "(bitcoin OR cryptocurrency)", "date_resolution": "15m"},
+  "timeline": [
+    {
+      "series": "Average Tone",
+      "data": [
+        {"date": "20261229T100000Z", "value": -1.45},
+        {"date": "20261229T101500Z", "value": 0.85}
+      ]
+    }
+  ]
+}
