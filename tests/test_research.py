@@ -29,7 +29,14 @@ class TestResearchBench(unittest.TestCase):
 
     def test_align_records_as_of_blocks_lookahead(self) -> None:
         t0 = datetime(2026, 12, 1, 0, 0, tzinfo=UTC)
-        candles = pd.DataFrame({"date": [t0, t0 + timedelta(hours=12), t0 + timedelta(days=1)]})
+        candles = pd.DataFrame(
+            {
+                "date": pd.Series(
+                    [t0, t0 + timedelta(hours=12), t0 + timedelta(days=1)],
+                    dtype="datetime64[ms, UTC]",
+                )
+            }
+        )
         records = [
             TemporalRecord(
                 source="fear_and_greed",
