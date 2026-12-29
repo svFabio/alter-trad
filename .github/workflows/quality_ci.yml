@@ -44,7 +44,7 @@ jobs:
 
       - name: Mypy typecheck
         run: |
-          mypy collectors features research store.py env_loader.py dryrun_guard.py scripts/check_secrets.py
+          mypy --follow-imports=silent collectors features research store.py env_loader.py dryrun_guard.py store_trade_logger.py scripts/check_secrets.py scripts/verify_candles.py scripts/run_collectors.py config/telegram_config.py config/webui_config.py user_data/strategies/AlternativeVariablesStrategy.py
 
       - name: Secret leak check
         run: |
@@ -52,4 +52,25 @@ jobs:
 
       - name: Pytest suite
         run: |
-          pytest -q tests/test_environment.py tests/test_secrets.py tests/test_dryrun_guard.py tests/test_store.py
+          pytest -q \
+            tests/test_environment.py \
+            tests/test_secrets.py \
+            tests/test_dryrun_guard.py \
+            tests/test_store.py \
+            tests/test_fear_and_greed.py \
+            tests/test_bybit_funding.py \
+            tests/test_gdelt_tone.py \
+            tests/test_reddit_collector.py \
+            tests/test_verify_candles.py \
+            tests/test_run_collectors.py \
+            tests/mocks/test_all_collectors.py \
+            tests/test_research.py \
+            tests/test_sentiment_scorer.py \
+            tests/test_time_features.py \
+            tests/test_fear_greed_features.py \
+            tests/test_funding_features.py \
+            tests/test_gdelt_features.py \
+            tests/test_alternative_strategy.py \
+            tests/test_telegram_config.py \
+            tests/test_store_trade_logger.py \
+            tests/test_webui_config.py
