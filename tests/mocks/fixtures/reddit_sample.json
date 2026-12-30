@@ -1,0 +1,16 @@
+{
+  "data": {
+    "children": [
+      {
+        "data": {
+          "id": "mock1",
+          "title": "ETH staking update",
+          "created_utc": 1798540000,
+          "score": 18,
+          "num_comments": 4,
+          "upvote_ratio": 0.88
+        }
+      }
+    ]
+  }
+}
