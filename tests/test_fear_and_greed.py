@@ -116,6 +116,15 @@ class TestFearAndGreedCollector(unittest.TestCase):
         with self.assertRaises(FearAndGreedError):
             fetch_fear_and_greed(limit=5, http_get=failing_get)
 
+        def bad_json_get(*_args: Any, **_kwargs: Any) -> _FakeResponse:
+            return _FakeResponse(ValueError("malformed json"))
+
+        with self.assertRaises(FearAndGreedError):
+            fetch_fear_and_greed(limit=5, http_get=bad_json_get)
+
+        with self.assertRaises(FearAndGreedError):
+            parse_fng_payload({"data": [{"value": "50", "timestamp": "999999999999999"}]})
+
         with self.assertRaises(ValueError):
             fetch_fear_and_greed(limit=-1)
 

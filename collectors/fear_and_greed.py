@@ -76,14 +76,16 @@ def parse_fng_payload(
         try:
             epoch_sec = int(item["timestamp"])
             index_value = int(item["value"])
-        except (TypeError, ValueError) as exc:
-            raise FearAndGreedError(f"Invalid Fear & Greed numeric field: {item!r}") from exc
+            ts_utc = datetime.fromtimestamp(epoch_sec, tz=UTC)
+        except (OverflowError, OSError, TypeError, ValueError) as exc:
+            raise FearAndGreedError(
+                f"Invalid Fear & Greed numeric/timestamp field: {item!r}"
+            ) from exc
 
         if not 0 <= index_value <= 100:
             raise FearAndGreedError(f"Fear & Greed value out of [0, 100]: {index_value}")
 
-        classification = str(item.get("value_classification", "")).strip() or "Unknown"
-        ts_utc = datetime.fromtimestamp(epoch_sec, tz=UTC)
+        classification = str(item.get("value_classification") or "").strip() or "Unknown"
         available_at = _conservative_available_at(ts_utc)
 
         records.append(
