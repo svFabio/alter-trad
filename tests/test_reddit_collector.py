@@ -91,7 +91,10 @@ class TestRedditCollector(unittest.TestCase):
             )
 
         client = RedditClient.from_env(
-            environ={"REDDIT_CLIENT_ID": "cid", "REDDIT_CLIENT_SECRET": "csec"},
+            environ={
+                "REDDIT_CLIENT_ID": "dummy_id",
+                "REDDIT_CLIENT_SECRET": "dummy_secret",
+            },
             min_interval_seconds=1.0,
             post_fn=fake_post,
             get_fn=fake_get,
