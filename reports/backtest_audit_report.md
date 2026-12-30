@@ -56,9 +56,10 @@ Comando reproducible (`20` señales auditadas):
 
 ## 4. Auditoría de Estabilidad (`recursive-analysis`)
 
-Comando reproducible:
+Comandos reproducibles (`recursive-analysis` acepta una estrategia por ejecución vía `--strategy`):
 ```bash
-.venv/bin/freqtrade recursive-analysis --config config/config_bybit_dryrun.json --strategy-path user_data/strategies --strategy-list BenchmarkStrategy AlternativeVariablesStrategy --timeframe 1h --pairs BTC/USDT --timerange 20261110-20261230 --startup-candle 50
+.venv/bin/freqtrade recursive-analysis --config config/config_bybit_dryrun.json --strategy-path user_data/strategies --strategy BenchmarkStrategy --timeframe 1h --pairs BTC/USDT --timerange 20261110-20261230 --startup-candle 50
+.venv/bin/freqtrade recursive-analysis --config config/config_bybit_dryrun.json --strategy-path user_data/strategies --strategy AlternativeVariablesStrategy --timeframe 1h --pairs BTC/USDT --timerange 20261110-20261230 --startup-candle 50
 ```
 
 | Indicador | Variación (`BenchmarkStrategy`) | Variación (`AlternativeVariablesStrategy`) | Diagnóstico |
