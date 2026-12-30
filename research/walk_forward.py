@@ -58,7 +58,7 @@ def align_records_as_of(
     if candle_time_col not in candles.columns:
         raise ResearchIntegrityError(f"Missing candle time column {candle_time_col!r}.")
 
-    candle_times = pd.to_datetime(candles[candle_time_col], utc=True)
+    candle_times = pd.to_datetime(candles[candle_time_col], utc=True).dt.as_unit("us")
     if not candle_times.is_monotonic_increasing:
         raise ResearchIntegrityError("Candle timestamps must be sorted ascending.")
 
@@ -89,6 +89,7 @@ def align_records_as_of(
         .drop_duplicates(subset=["available_at"], keep="last")
         .reset_index(drop=True)
     )
+    rec_df["available_at"] = pd.to_datetime(rec_df["available_at"], utc=True).dt.as_unit("us")
     left = pd.DataFrame({"candle_time": candle_times, "_orig_idx": candles.index}).sort_values(
         "candle_time"
     )
@@ -126,11 +127,11 @@ def holm_bonferroni_adjust(p_values: Sequence[float]) -> list[float]:
     m = len(p_values)
     if m == 0:
         return []
-    indexed = sorted(enumerate(p_values), key=lambda pair: pair[1])
+    cleaned = [1.0 if math.isnan(p) else min(1.0, max(0.0, float(p))) for p in p_values]
+    indexed = sorted(enumerate(cleaned), key=lambda pair: pair[1])
     adjusted = [1.0] * m
     running_max = 0.0
-    for rank, (orig_idx, p_val) in enumerate(indexed):
-        clean_p = 1.0 if math.isnan(p_val) else min(1.0, max(0.0, float(p_val)))
+    for rank, (orig_idx, clean_p) in enumerate(indexed):
         scaled = (m - rank) * clean_p
         running_max = max(running_max, scaled)
         adjusted[orig_idx] = min(1.0, running_max)
