@@ -1,0 +1,14 @@
+[Unit]
+Description=alter-trad periodic alternative data collectors
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Projects/11-altertrad
+ExecStart=%h/Projects/11-altertrad/.venv/bin/python scripts/run_collectors.py
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
