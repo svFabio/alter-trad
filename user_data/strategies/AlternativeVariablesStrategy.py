@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -10,8 +11,14 @@ import talib.abstract as ta
 from pandas import DataFrame
 
 from freqtrade.strategy import IStrategy
-from research.walk_forward import align_records_as_of
-from store import TemporalStore
+
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+from research.walk_forward import align_records_as_of  # noqa: E402
+from store import TemporalStore  # noqa: E402
 
 
 # Only features APPROVED in Epic C (70/30 OOS + Holm-Bonferroni) may be listed here.
