@@ -36,7 +36,7 @@ jobs:
         run: |
           uv pip install -r requirements.txt
           uv pip install -e . --no-deps
-          uv pip install ruff==0.17.8 mypy==2.5.0 pytest==9.2.0 pytest-asyncio==1.5.0 pytest-mock==3.17.0
+          uv pip install ruff==0.17.8 mypy==2.5.0 pytest==9.2.0 pytest-asyncio==1.5.0 pytest-mock==3.17.0 pytest-xdist==3.8.0
 
       - name: Ruff lint
         run: |

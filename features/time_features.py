@@ -12,7 +12,7 @@ def compute_time_features(dates: pd.Series) -> pd.DataFrame:
     """Compute strictly causal UTC calendar and trading-session features from candle times."""
     dt_utc = pd.to_datetime(dates, utc=True)
     hour = dt_utc.dt.hour.to_numpy(dtype=float)
-    dow = dt_utc.dt.dayofweek.to_numpy(dtype=float)
+    dow = dt_utc.dt.day_of_week.to_numpy(dtype=float)
 
     hour_angle = 2.0 * math.pi * (hour / 24.0)
     is_us_session = ((hour >= 13.0) & (hour < 21.0)).astype(float)
